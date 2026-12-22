@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suivi Étudiant IA — Notes, Absences &amp; Assistant RAG</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Suivi Étudiant IA</h1>
+    <p>Validation des modules, absences (15 %), analyse par modèle IA et assistant de cours (RAG)</p>
+    <nav>
+      <a href="#saisie-carte">Notes &amp; absences</a>
+      <a href="#resultats">Résultats &amp; analyse IA</a>
+      <a href="#rag">Assistant RAG</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. SAISIE -->
+    <section class="carte" id="saisie-carte">
+      <h2>1. Saisie des notes et des absences</h2>
+      <div class="exemples">
+        Exemples :
+        <button type="button" data-exemple="admis">Admis</button>
+        <button type="button" data-exemple="refus">Refus technique</button>
+        <button type="button" data-exemple="redoublant">Redoublant</button>
+      </div>
+      <form id="form-etudiant">
+        <label>Nom de l'étudiant : <input type="text" id="nom" placeholder="ex. Sara"></label>
+        <table id="saisie">
+          <thead>
+            <tr><th>Module</th><th>Charge</th><th>Absence max (15 %)</th><th>Note /100</th><th>Absences (h)</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="erreur" class="erreur"></p>
+        <button type="submit" class="principal">Calculer et analyser avec l'IA</button>
+      </form>
+    </section>
+
+    <!-- 2. RÉSULTATS + IA -->
+    <section class="carte" id="resultats" hidden>
+      <h2>2. Résultats</h2>
+      <div id="decision" class="decision">
+        <h3></h3>
+        <div class="stats">
+          <div><span>Moyenne</span><strong id="moyenne"></strong></div>
+          <div><span>Modules validés</span><strong id="valides"></strong></div>
+          <div><span>Risque de redoublement (modèle IA)</span><strong id="proba"></strong></div>
+        </div>
+        <div class="barre"><div id="jauge"></div></div>
+      </div>
+      <table id="tableau-resultats">
+        <thead><tr><th>Module</th><th>Note</th><th>Absences</th><th>Statut</th><th>Action</th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="panneau-ia">
+        <h3>Analyse du modèle IA <span id="niveau-ia" class="niveau"></span></h3>
+        <div class="colonnes">
+          <div><h4>Facteurs qui augmentent le risque</h4><ul id="facteurs-risque"></ul></div>
+          <div><h4>Facteurs qui diminuent le risque</h4><ul id="facteurs-protection"></ul></div>
+        </div>
+        <p class="note-ia" id="info-modele"></p>
+      </div>
+
+      <h3>Alertes envoyées à l'étudiant</h3>
+      <ul id="alertes"></ul>
+    </section>
+
+    <!-- 3. RAG -->
+    <section class="carte" id="rag">
+      <h2>3. Assistant de cours (RAG) — résumé et questions</h2>
+      <p class="aide">Chargez un cours (.txt, .md ou .pdf) ou collez son texte. L'assistant <b>recherche</b> les passages
+        les plus pertinents puis <b>génère</b> un résumé ou une réponse en citant ses sources [n].</p>
+      <div class="ligne">
+        <input type="file" id="fichier" accept=".txt,.md,.pdf">
+        <button type="button" id="btn-exemple-cours">Charger le cours d'exemple (IA, chapitre 1)</button>
+      </div>
+      <textarea id="texte-cours" rows="7" placeholder="… ou collez ici le texte du cours"></textarea>
+      <p id="info-doc" class="aide"></p>
+
+      <div class="ligne">
+        <input type="text" id="question" value="Résume le cours" aria-label="Question">
+        <label class="inline">Passages : <input type="number" id="k" value="4" min="1" max="10"></label>
+      </div>
+      <fieldset>
+        <legend>Génération</legend>
+        <label class="inline"><input type="radio" name="mode" value="local" checked> Locale (résumé extractif, sans Internet)</label>
+        <label class="inline"><input type="radio" name="mode" value="llm"> Modèle de langage via l'API Groq</label>
+        <div id="zone-cle" hidden>
+          <input type="password" id="cle-api" autocomplete="off"
+                 placeholder="Clé API Groq (gsk_…) — vide si le serveur relais est lancé">
+          <input type="text" id="modele-llm" value="openai/gpt-oss-120b" aria-label="Modèle Groq">
+          <p class="aide">La clé reste dans cette page (jamais enregistrée). Créez-la sur console.groq.com › API Keys.</p>
+        </div>
+      </fieldset>
+      <div class="ligne">
+        <button type="button" class="principal" id="btn-resumer">Résumer le cours</button>
+        <button type="button" class="principal secondaire" id="btn-question">Répondre à la question</button>
+      </div>
+      <p id="erreur-rag" class="erreur"></p>
+
+      <div id="sortie-rag" hidden>
+        <h3 id="titre-sortie"></h3>
+        <ul id="reponse-rag" class="reponse"></ul>
+        <h4>Passages récupérés (Retrieval)</h4>
+        <ol id="passages-rag" class="passages"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer>TP Git / GitHub / CI-CD — Projet IA · <span id="version">version locale</span></footer>
+
+  <script src="js/regles.js"></script>
+  <script src="model/modele_ia.js"></script>
+  <script src="js/ia.js"></script>
+  <script src="js/rag.js"></script>
+  <script src="js/cours_exemple.js"></script>
+  <script src="version.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

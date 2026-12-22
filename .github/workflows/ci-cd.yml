@@ -1,0 +1,117 @@
+# Pipeline CI/CD : tests (CI) -> déploiement GitHub Pages (CD) -> recette sur le site en ligne
+name: CI-CD Suivi Etudiant IA
+
+on:
+  push:
+    branches: [ "main", "develop", "feature/**" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  # ---------- CI : intégration continue ----------
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}   # secret facultatif (Settings > Secrets > Actions)
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dépendances Python
+        run: pip install -r requirements.txt
+
+      - name: Entraîner le modèle IA (données + poids reproductibles)
+        run: python python/ia_modele.py --entrainer
+
+      - name: Tests Python (règles, modèle IA, RAG, relais Groq simulé)
+        run: python -m unittest discover -s python -v
+
+      - name: Test réel de l'API Groq (seulement si le secret GROQ_API_KEY existe)
+        if: ${{ env.GROQ_API_KEY != '' }}
+        run: python python/rag.py docs/cours_ia_chapitre1.md --llm
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Vérifier la syntaxe JavaScript
+        run: for f in js/*.js; do node --check "$f"; done
+
+      - name: Tests JavaScript (node:test)
+        run: node --test tests/regles.test.js tests/ia_rag.test.js
+
+      - name: Recette automatisée sur la version locale (navigateur Chromium)
+        run: |
+          playwright install --with-deps chromium
+          python tests/e2e_recette.py
+
+      - name: Conserver le modèle entraîné
+        uses: actions/upload-artifact@v4
+        with:
+          name: modele-ia
+          path: model/
+
+  # ---------- CD : déploiement continu ----------
+  deploy:
+    needs: tests                      # ne déploie que si les tests passent
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Récupérer le modèle entraîné par la CI
+        uses: actions/download-artifact@v4
+        with:
+          name: modele-ia
+          path: model/
+      - name: Configurer GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Préparer le site (+ numéro de version)
+        run: |
+          mkdir _site
+          cp -r index.html css js model docs _site/
+          echo "window.VERSION_SITE = { commit: \"${GITHUB_SHA::7}\", date: \"$(date -u +%d/%m/%Y)\" };" > _site/version.js
+      - name: Publier l'artefact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Déployer sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  # ---------- Recette : validation fonctionnelle sur le site déployé ----------
+  recette:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer Playwright
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+      - name: Jouer la fiche de recette sur GitHub Pages
+        env:
+          SITE_URL: ${{ needs.deploy.outputs.page_url }}
+          COMMIT_ATTENDU: ${{ github.sha }}
+        run: |
+          sleep 15   # laisser le temps à GitHub Pages de publier
+          python tests/e2e_recette.py

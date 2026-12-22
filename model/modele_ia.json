@@ -1,0 +1,93 @@
+{
+ "type": "regression_logistique",
+ "version": "1.0",
+ "variables": [
+  "Note Conception",
+  "Note Intelligence Artificielle",
+  "Note Programmation Python",
+  "Note Programmation Java",
+  "Note Sécurité",
+  "Note Systèmes d'exploitation",
+  "Absences Conception",
+  "Absences Intelligence Artificielle",
+  "Absences Programmation Python",
+  "Absences Programmation Java",
+  "Absences Sécurité",
+  "Absences Systèmes d'exploitation",
+  "Moyenne générale",
+  "Modules validés",
+  "Modules perdus pour absences"
+ ],
+ "moyenne": [
+  0.59847,
+  0.59987,
+  0.601048,
+  0.601762,
+  0.599847,
+  0.598561,
+  0.480656,
+  0.469889,
+  0.473648,
+  0.4682,
+  0.478704,
+  0.474806,
+  0.599926,
+  0.484292,
+  0.084625
+ ],
+ "ecart_type": [
+  0.161592,
+  0.163884,
+  0.164278,
+  0.16476,
+  0.16437,
+  0.162106,
+  0.361389,
+  0.359053,
+  0.359342,
+  0.356959,
+  0.361771,
+  0.352786,
+  0.140955,
+  0.36904,
+  0.181501
+ ],
+ "poids": [
+  0.0,
+  0.0,
+  -0.19431,
+  -0.107374,
+  -0.10199,
+  -0.13085,
+  0.0,
+  0.074531,
+  0.008038,
+  0.0,
+  0.0,
+  0.0474,
+  -0.059421,
+  -2.613091,
+  0.526723
+ ],
+ "biais": 0.936143,
+ "metriques": {
+  "exactitude": 0.8675,
+  "precision": 0.8803,
+  "rappel": 0.8842,
+  "auc": 0.9444,
+  "matrice_confusion": {
+   "VP": 397,
+   "FP": 54,
+   "FN": 52,
+   "VN": 297
+  },
+  "n_entrainement": 3200,
+  "n_test": 800,
+  "taux_redoublement": 0.571
+ },
+ "verification": {
+  "Sara": 2.7,
+  "Youssef": 62.1,
+  "Karim": 99.6
+ }
+}
